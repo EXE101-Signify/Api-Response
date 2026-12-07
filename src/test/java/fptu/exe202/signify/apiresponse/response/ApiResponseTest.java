@@ -48,6 +48,14 @@ class ApiResponseTest {
         }
 
         @Test
+        void createdFactoryUses201() {
+            ApiResponse<String> response = ApiResponse.created("Created", "id-1");
+            assertThat(response.isSuccess()).isTrue();
+            assertThat(response.getStatus()).isEqualTo(201);
+            assertThat(response.getData()).isEqualTo("id-1");
+        }
+
+        @Test
         @DisplayName("success with null data")
         void successWithNullData() {
             ApiResponse<Void> response = ApiResponse.success("Deleted", null);

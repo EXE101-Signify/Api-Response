@@ -41,7 +41,7 @@ public class GlobalExceptionHandler {
         log.warn("Business exception: {} - {}", ex.getClass().getSimpleName(), ex.getMessage());
         HttpStatus status = ex.getStatus();
         ApiResponse<Void> body = ApiResponse.error(
-                status.value(), ex.getMessage(), request.getRequestURI());
+                status.value(), ex.getErrorCode(), ex.getMessage(), request.getRequestURI());
         return ResponseEntity.status(status).body(body);
     }
 
@@ -52,7 +52,7 @@ public class GlobalExceptionHandler {
             MethodArgumentNotValidException ex, HttpServletRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
-                .forEach(fe -> errors.put(fe.getField(), fe.getDefaultMessage()));
+                .forEach(fe -> addFieldError(errors, fe.getField(), fe.getDefaultMessage()));
         ApiResponse<Void> body = ApiResponse.error(
                 HttpStatus.BAD_REQUEST.value(), "Validation failed", errors, request.getRequestURI());
         return ResponseEntity.badRequest().body(body);
@@ -64,11 +64,15 @@ public class GlobalExceptionHandler {
         Map<String, String> errors = new LinkedHashMap<>();
         for (ConstraintViolation<?> violation : ex.getConstraintViolations()) {
             String field = extractFieldName(violation.getPropertyPath().toString());
-            errors.put(field, violation.getMessage());
+            addFieldError(errors, field, violation.getMessage());
         }
         ApiResponse<Void> body = ApiResponse.error(
                 HttpStatus.BAD_REQUEST.value(), "Validation failed", errors, request.getRequestURI());
         return ResponseEntity.badRequest().body(body);
+    }
+
+    private static void addFieldError(Map<String, String> errors, String field, String message) {
+        errors.merge(field, message, (first, next) -> first.equals(next) ? first : first + "; " + next);
     }
 
     // ──────────────────────────── Spring MVC Exceptions ──────────────────────

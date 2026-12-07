@@ -76,11 +76,13 @@ Mọi API response đều có cấu trúc thống nhất:
 {
     "success": true,
     "status": 200,
+    "code": null,
     "message": "Success",
     "data": { ... },
     "errors": null,
     "timestamp": "2026-09-17T10:00:00+07:00",
-    "path": "/api/v1/users"
+    "path": "/api/v1/users",
+    "traceId": "c87b2f5a-6050-4ace-9db4-8f35c4730000"
 }
 ```
 
@@ -88,13 +90,17 @@ Mọi API response đều có cấu trúc thống nhất:
 |-------|------|--------|
 | `success` | `boolean` | `true` nếu thành công, `false` nếu lỗi |
 | `status` | `int` | HTTP status code |
+| `code` | `String` | Business error code when supplied by a `BaseException`; omitted otherwise |
 | `message` | `String` | Thông báo mô tả kết quả |
 | `data` | `T` | Dữ liệu trả về (generic type) |
 | `errors` | `Map<String, String>` | Chi tiết lỗi validation theo field (nếu có) |
 | `timestamp` | `OffsetDateTime` | Thời điểm tạo response |
 | `path` | `String` | Request URI (chỉ có trong error response) |
+| `traceId` | `String` | Trace ID from the current servlet request; omitted otherwise |
 
 > `data`, `errors`, `path` sẽ **không xuất hiện** trong JSON nếu giá trị là `null`.
+
+Servlet requests receive an `X-Trace-Id` response header. A valid incoming `X-Trace-Id` containing 1–128 letters, digits, dots, underscores, or hyphens is propagated; otherwise the library generates a UUID. The ID is available in SLF4J MDC under `traceId` while the request is handled. Configure your logging pattern to include `%X{traceId}` to print it. The filter does not implement distributed tracing context propagation (such as W3C `traceparent`).
 
 ### 2. Sử dụng trong Controller
 
@@ -172,6 +178,9 @@ ApiResponse.success(data);
 
 // Tuỳ chỉnh message
 ApiResponse.success("User created successfully", data);
+
+// 201 Created body; set the HTTP response status as well
+ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.created("User created", data));
 
 // Không có data
 ApiResponse.success("User deleted successfully", null);
@@ -513,6 +522,18 @@ fptu.exe202.signify.apiresponse
 ```
 
 ---
+
+## Operational notes
+
+### Trace ID, 201 and 204
+
+Servlet requests receive an `X-Trace-Id` response header. A valid incoming value (1–128 letters, digits, dots, underscores, or hyphens) is propagated; otherwise the library generates a UUID. The ID is available in SLF4J MDC as `traceId` during request handling. Add `%X{traceId}` to the logging pattern to print it. This filter does not propagate W3C `traceparent`.
+
+`ApiResponse.created(...)` builds a response body with status 201; return it with `ResponseEntity.status(HttpStatus.CREATED)` to set the HTTP status too. For 204, return `ResponseEntity.noContent().build()` so there is no response body.
+
+Security advice handles exceptions raised in MVC. Rejections made earlier by Spring Security's filter chain need an application configured `AuthenticationEntryPoint` or `AccessDeniedHandler`; this library does not change the application's security configuration.
+
+Error responses include the optional `code` field when a `BaseException` supplies an error code. The existing `status` field continues to represent the HTTP status.
 
 ## 📜 License
 

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
 
 /**
  * Test controller used in integration tests to exercise every exception path.
@@ -26,6 +27,11 @@ public class DemoController {
     @GetMapping("/success")
     ApiResponse<String> success() {
         return ApiResponse.success("Hello, World!");
+    }
+
+    @GetMapping("/created")
+    ResponseEntity<ApiResponse<String>> created() {
+        return ResponseEntity.status(201).body(ApiResponse.created("Created", "new-resource"));
     }
 
     @GetMapping("/not-found")
@@ -50,7 +56,7 @@ public class DemoController {
 
     @GetMapping("/conflict")
     ApiResponse<Void> conflict() {
-        throw new ConflictException("Username already exists");
+        throw new ConflictException("Username already exists", "USER_ALREADY_EXISTS");
     }
 
     @GetMapping("/exception")

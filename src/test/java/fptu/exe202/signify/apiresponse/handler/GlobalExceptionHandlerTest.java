@@ -40,6 +40,17 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.data").value("Hello, World!"));
     }
 
+    @Test
+    @WithMockUser
+    void createdAndTraceIdPropagation() throws Exception {
+        mockMvc.perform(get("/api/test/created").header("X-Trace-Id", "trace-123"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value(201))
+                .andExpect(jsonPath("$.traceId").value("trace-123"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("X-Trace-Id", "trace-123"));
+    }
+
     // ─────────────────────────── Business Exceptions ─────────────────────────
 
     @Nested
@@ -105,6 +116,7 @@ class GlobalExceptionHandlerTest {
                     .andExpect(jsonPath("$.success").value(false))
                     .andExpect(jsonPath("$.status").value(409))
                     .andExpect(jsonPath("$.message").value("Username already exists"))
+                    .andExpect(jsonPath("$.code").value("USER_ALREADY_EXISTS"))
                     .andExpect(jsonPath("$.path").value("/api/test/conflict"));
         }
     }

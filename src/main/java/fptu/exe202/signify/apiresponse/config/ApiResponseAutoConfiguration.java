@@ -2,6 +2,7 @@ package fptu.exe202.signify.apiresponse.config;
 
 import fptu.exe202.signify.apiresponse.handler.GlobalExceptionHandler;
 import fptu.exe202.signify.apiresponse.handler.SecurityExceptionHandler;
+import fptu.exe202.signify.apiresponse.handler.TraceIdFilter;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -22,6 +23,11 @@ public class ApiResponseAutoConfiguration {
     @Bean
     public GlobalExceptionHandler globalExceptionHandler() {
         return new GlobalExceptionHandler();
+    }
+
+    @Bean
+    public TraceIdFilter traceIdFilter() {
+        return new TraceIdFilter();
     }
 
     /**
